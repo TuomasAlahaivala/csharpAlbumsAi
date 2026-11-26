@@ -11,6 +11,10 @@ public sealed record AlbumResponse(
     bool IsFavorite,
     string Notes);
 
+public sealed record DiscogsEventResonse(
+    int Id
+);
+
 public sealed record AlbumListResponse(
     IReadOnlyList<AlbumResponse> Albums,
     IReadOnlyList<string> AvailableFormats);

@@ -10,6 +10,7 @@ export function AlbumListPage() {
   const format = params.get("format") ?? "";
   const [searchInput, setSearchInput] = useState(search);
   const [formatInput, setFormatInput] = useState(format);
+  const [discogsId, setDiscogsIdInput] = useState("");
   const [result, setResult] = useState<AlbumListResponse>();
   const [error, setError] = useState("");
 
@@ -35,6 +36,10 @@ export function AlbumListPage() {
     setParams(next);
   };
 
+  function setDiscogsId(value: string): void {
+    setDiscogsIdInput(value);
+  }
+
   return (
     <>
       <section className="toolbar">
@@ -42,7 +47,20 @@ export function AlbumListPage() {
           <h1>My Albums</h1>
           <p>{result ? `${result.albums.length} album${result.albums.length === 1 ? "" : "s"} in this view` : "Loading albums…"}</p>
         </div>
-        <Link className="button primary" to="/Albums/Create">Add album</Link>
+        <div className="toolbar-actions">
+          <Link className="button primary" to="/Albums/Create">Add album</Link>
+          <label htmlFor="discogsId">Discogs release</label>
+          <input 
+            id="discogsId" 
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]+"
+            required
+            value={discogsId}
+            onChange={(event) => setDiscogsId(event.target.value)}
+          />
+          <Link className="button primary" to="/Albums/CreateByDiscogsId">Add album by Discogs ID</Link>
+        </div>
       </section>
       <form className="filters" onSubmit={applyFilters}>
         <label>

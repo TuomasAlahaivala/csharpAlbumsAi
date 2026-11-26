@@ -36,4 +36,7 @@ public sealed class Album
 
     [StringLength(500)]
     public string Notes { get; set; } = string.Empty;
+
+    public DiscogsEvent? DiscogsEvent { get; set; } = null;
+    public int? DiscogsEventId {get; set;}
 }

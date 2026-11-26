@@ -104,4 +104,26 @@ public sealed class AlbumStore
         await _dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<DiscogsEvent> CreateByDiscogsIdAsync(int discogsId, CancellationToken cancellationToken = default)
+    {
+        var existingEvent = await _dbContext.DiscogsEvents
+            .AsNoTracking()
+            .SingleOrDefaultAsync(discogsEvent => discogsEvent.DiscogsId == discogsId, cancellationToken);
+
+        if (existingEvent is not null)
+        {
+            return existingEvent;
+        }
+
+        var newEvent = new DiscogsEvent
+        {
+            DiscogsId = discogsId
+        };
+
+        _dbContext.DiscogsEvents.Add(newEvent);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return newEvent;
+    }
 }

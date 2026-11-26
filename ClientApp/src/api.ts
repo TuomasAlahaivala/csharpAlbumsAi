@@ -62,6 +62,13 @@ export function getCurrentUser() {
   return request<{ email: string }>("/api/auth/me");
 }
 
+export function createAlbumByDiscogsId(discogsId: number) {
+  return request<Album>("api/albums/discogs", {
+    method: "POST",
+    body: JSON.stringify({ discogsId: discogsId }),
+  });
+}
+
 export function login(email: string, password: string) {
   return request<void>("/api/auth/login", {
     method: "POST",

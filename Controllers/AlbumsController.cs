@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AlbumsWebApp.Controllers;
 
+public sealed record DiscogsIdRequest(int DiscogsId);
+
 [ApiController]
 [Route("api/albums")]
 public sealed class AlbumsController(AlbumStore albumStore) : ControllerBase
@@ -64,6 +66,24 @@ public sealed class AlbumsController(AlbumStore albumStore) : ControllerBase
         return await albumStore.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
     }
 
+    [HttpPost("{DiscogsId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AlbumResponse>> CreateByDiscogsId(
+        int DiscogsId,
+        [FromBody] DiscogsIdRequest request,
+        CancellationToken cancellationToken)
+    {
+        var discogsEvent = await albumStore.CreateByDiscogsIdAsync(DiscogsId, cancellationToken);
+        if (discogsEvent is null)
+        {
+            return NotFound();
+        }
+
+        var response = ToDiscogsEventResponse(discogsEvent);
+        return CreatedAtAction(nameof(GetById), new { id = discogsEvent.Id }, response);
+    }
+
     private static Album ToModel(AlbumRequest request) => new()
     {
         Title = request.Title.Trim(),
@@ -86,4 +106,6 @@ public sealed class AlbumsController(AlbumStore albumStore) : ControllerBase
         album.Condition,
         album.IsFavorite,
         album.Notes);
+
+    private static DiscogsEventResonse ToDiscogsEventResponse(DiscogsEvent discogsEvent) => new(discogsEvent.Id);
 }
