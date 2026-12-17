@@ -14,6 +14,9 @@ Content-Type: application/json
 ### Read the signed-in admin
 GET {{baseUrl}}/api/auth/me
 
+### Get album recommendations for the active collection filters
+GET {{baseUrl}}/api/albums/suggestions?search=Jazz&format=Vinyl
+
 ### Sign out
 POST {{baseUrl}}/api/auth/logout
 

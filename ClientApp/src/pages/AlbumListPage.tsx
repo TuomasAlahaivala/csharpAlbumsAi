@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getAlbums } from "../api";
+import { getAlbumSuggestions, getAlbums } from "../api";
 import { StatusMessage } from "../components/StatusMessage";
-import type { AlbumListResponse } from "../types";
+import type { AlbumListResponse, AlbumSuggestion } from "../types";
 
 export function AlbumListPage() {
   const [params, setParams] = useSearchParams();
@@ -12,20 +12,62 @@ export function AlbumListPage() {
   const [formatInput, setFormatInput] = useState(format);
   const [result, setResult] = useState<AlbumListResponse>();
   const [error, setError] = useState("");
+  const [suggestions, setSuggestions] = useState<AlbumSuggestion[]>();
+  const [suggestionError, setSuggestionError] = useState("");
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionRetry, setSuggestionRetry] = useState(0);
+  const [loadedFilterKey, setLoadedFilterKey] = useState("");
+  const filterKey = `${search}\0${format}`;
 
   useEffect(() => {
     setSearchInput(search);
     setFormatInput(format);
     const controller = new AbortController();
+    setLoadedFilterKey("");
     setError("");
+    setSuggestions(undefined);
+    setSuggestionError("");
+    setSuggestionsLoading(false);
+
     getAlbums(search, format, controller.signal)
-      .then(setResult)
+      .then((albums) => {
+        if (controller.signal.aborted) return;
+        setResult(albums);
+        setLoadedFilterKey(filterKey);
+      })
       .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === "AbortError") return;
+        if (controller.signal.aborted) return;
         setError(reason instanceof Error ? reason.message : "Could not load albums.");
       });
+
     return () => controller.abort();
-  }, [search, format]);
+  }, [search, format, filterKey]);
+
+  useEffect(() => {
+    if (!result || loadedFilterKey !== filterKey) return;
+    if (result.albums.length === 0) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSuggestions(undefined);
+    setSuggestionError("");
+    setSuggestionsLoading(true);
+
+    getAlbumSuggestions(search, format, controller.signal)
+      .then(setSuggestions)
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        setSuggestionError(reason instanceof Error ? reason.message : "Could not load album suggestions.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSuggestionsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [search, format, filterKey, loadedFilterKey, result, suggestionRetry]);
 
   const applyFilters = (event: FormEvent) => {
     event.preventDefault();
@@ -89,6 +131,36 @@ export function AlbumListPage() {
             </article>
           ))}
         </div>
+      )}
+      {result && (
+        <section className="suggestions" aria-labelledby="suggestions-heading">
+          <h2 id="suggestions-heading">Album suggestions</h2>
+          <p>Recommendations based on albums matching your current filters.</p>
+          {suggestionsLoading && <div className="empty-state" aria-live="polite">Finding albums you might enjoy…</div>}
+          {suggestionError && (
+            <>
+              <StatusMessage message={suggestionError} />
+              <button className="button" type="button" onClick={() => setSuggestionRetry((value) => value + 1)}>
+                Retry suggestions
+              </button>
+            </>
+          )}
+          {!suggestionsLoading && !suggestionError && suggestions?.length === 0 && (
+            <p>{result.albums.length === 0 ? "Add albums matching these filters to get suggestions." : "No suggestions are available for this collection yet."}</p>
+          )}
+          {!suggestionError && suggestions && suggestions.length > 0 && (
+            <div className="album-grid suggestions__grid">
+              {suggestions.map((suggestion) => (
+                <article className="album-card" key={`${suggestion.artist}-${suggestion.title}`}>
+                  <div className="album-card__header">
+                    <div><h3>{suggestion.title}</h3><p>{suggestion.artist}</p></div>
+                  </div>
+                  <p className="notes">{suggestion.reason}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       )}
     </>
   );

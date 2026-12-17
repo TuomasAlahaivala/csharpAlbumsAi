@@ -1,4 +1,4 @@
-import type { Album, AlbumInput, AlbumListResponse, ValidationProblem } from "./types";
+import type { Album, AlbumInput, AlbumListResponse, AlbumSuggestion, ValidationProblem } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -40,6 +40,14 @@ export function getAlbums(search: string, format: string, signal?: AbortSignal) 
   if (format) query.set("format", format);
   const suffix = query.size ? `?${query}` : "";
   return request<AlbumListResponse>(`/api/albums${suffix}`, { signal });
+}
+
+export function getAlbumSuggestions(search: string, format: string, signal?: AbortSignal) {
+  const query = new URLSearchParams();
+  if (search) query.set("search", search);
+  if (format) query.set("format", format);
+  const suffix = query.size ? `?${query}` : "";
+  return request<AlbumSuggestion[]>(`/api/albums/suggestions${suffix}`, { signal });
 }
 
 export function getAlbum(id: number, signal?: AbortSignal) {

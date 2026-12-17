@@ -1,11 +1,23 @@
 using System.Net;
 using System.Net.Http.Json;
 using AlbumsWebApp.Contracts;
+using AlbumsWebApp.Models;
+using AlbumsWebApp.Services;
 
 namespace AlbumsWebApp.Tests;
 
 public sealed class AppTests
 {
+    [Fact]
+    public async Task Health_endpoints_are_public_and_report_readiness()
+    {
+        using var factory = new AlbumsWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
+    }
+
     [Fact]
     public async Task Admin_can_create_view_update_search_and_delete_albums()
     {
@@ -61,5 +73,79 @@ public sealed class AppTests
             (await client.DeleteAsync($"/api/albums/{createdAlbum.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await client.GetAsync($"/api/albums/{createdAlbum.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Recommendations_use_active_filters_and_include_all_owned_albums_for_exclusion()
+    {
+        var suggestionService = new RecordingAlbumSuggestionService();
+        using var factory = new AlbumsWebApplicationFactory(suggestionService);
+        using var client = factory.CreateClient();
+        await SignInAsync(client);
+
+        await client.PostAsJsonAsync("/api/albums", AlbumRequest("Kind of Blue", "Jazz"));
+        await client.PostAsJsonAsync("/api/albums", AlbumRequest("Rock Record", "Rock"));
+
+        var response = await client.GetAsync("/api/albums/suggestions?search=jazz");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(suggestionService.FilteredAlbums);
+        Assert.Single(suggestionService.FilteredAlbums);
+        Assert.Equal("Kind of Blue", suggestionService.FilteredAlbums[0].Title);
+        Assert.NotNull(suggestionService.OwnedAlbums);
+        Assert.Equal(2, suggestionService.OwnedAlbums.Count);
+    }
+
+    [Fact]
+    public async Task Recommendations_do_not_call_groq_when_filter_has_no_albums()
+    {
+        var suggestionService = new RecordingAlbumSuggestionService();
+        using var factory = new AlbumsWebApplicationFactory(suggestionService);
+        using var client = factory.CreateClient();
+        await SignInAsync(client);
+
+        var response = await client.GetAsync("/api/albums/suggestions");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(await response.Content.ReadFromJsonAsync<AlbumSuggestionResponse[]>() ?? []);
+        Assert.Null(suggestionService.FilteredAlbums);
+    }
+
+    private static async Task SignInAsync(HttpClient client)
+    {
+        var login = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            email = AlbumsWebApplicationFactory.AdminEmail,
+            password = AlbumsWebApplicationFactory.AdminPassword
+        });
+        Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
+    }
+
+    private static AlbumRequest AlbumRequest(string title, string genre) => new()
+    {
+        Title = title,
+        Artist = "Test Artist",
+        ReleaseYear = 2024,
+        Format = "Vinyl",
+        Genre = genre,
+        Condition = "Good",
+        IsFavorite = false,
+        Notes = string.Empty
+    };
+
+    private sealed class RecordingAlbumSuggestionService : IAlbumSuggestionService
+    {
+        public IReadOnlyList<Album>? FilteredAlbums { get; private set; }
+        public IReadOnlyList<Album>? OwnedAlbums { get; private set; }
+
+        public Task<IReadOnlyList<AlbumSuggestionResponse>> GetSuggestionsAsync(
+            IReadOnlyList<Album> filteredAlbums,
+            IReadOnlyList<Album> ownedAlbums,
+            CancellationToken cancellationToken)
+        {
+            FilteredAlbums = filteredAlbums;
+            OwnedAlbums = ownedAlbums;
+            return Task.FromResult<IReadOnlyList<AlbumSuggestionResponse>>([]);
+        }
     }
 }
