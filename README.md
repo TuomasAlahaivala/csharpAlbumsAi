@@ -16,6 +16,8 @@ The initializer creates a random `admin-...@example.com` email and a strong pass
 
 The app's album pages and API require sign-in. Use the generated credentials at the sign-in screen; the session is held in an HTTP-only cookie and expires after eight hours. In production, serve the app over HTTPS and provide `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` through the deployment's secret configuration instead of a local `.env` file.
 
+Album suggestions use Groq's Chat Completions API with `openai/gpt-oss-20b` by default, a Developer-plan production model with JSON response support. Set `GROQ_API_KEY` in the git-ignored `.env` file or as a server environment variable; `GROQ_MODEL` can optionally override the model. Keep this key server-side and never add it to frontend/Vite configuration. The app automatically requests four recommendations based on the albums matching the active search and format filters. Album titles, artists, genres, and release years from that view, plus titles and artists for owned-album exclusion, are sent to Groq; notes and other fields are not. The key must be configured for recommendations to work.
+
 In a second terminal, install frontend dependencies and start Vite:
 
 ```powershell
@@ -137,6 +139,15 @@ $adminPasswordHash = $adminCredentials["ADMIN_PASSWORD_HASH"]
 az keyvault secret set --vault-name $vaultName --name admin-email --value $adminEmail --query id --output tsv
 az keyvault secret set --vault-name $vaultName --name admin-password-hash --value $adminPasswordHash --query id --output tsv
 Remove-Variable adminCredentials, adminEmail, adminPasswordHash
+```
+
+Store the Groq API key in Key Vault as `groq-api-key` before deploying. The application reads this Key Vault secret through its managed identity; do not add the Groq key to GitHub variables or source control. The `Deploy to Azure` workflow configures the Key Vault reference for both new and existing Container Apps.
+
+```powershell
+$groqApiKey = Read-Host "Groq API key" -AsSecureString
+$groqApiKeyValue = [System.Net.NetworkCredential]::new("", $groqApiKey).Password
+az keyvault secret set --vault-name $vaultName --name groq-api-key --value $groqApiKeyValue --query id --output tsv
+Remove-Variable groqApiKey, groqApiKeyValue
 ```
 
 The Container Apps identity receives read access to these secrets and pull access to the private ACR. Do not put the database password, admin password, or password hash in GitHub variables or source control.

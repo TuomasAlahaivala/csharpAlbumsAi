@@ -19,6 +19,9 @@ properties:
       - name: admin-password-hash
         keyVaultUrl: ${KEY_VAULT_URI}/secrets/admin-password-hash
         identity: ${WORKLOAD_IDENTITY_RESOURCE_ID}
+      - name: groq-api-key
+        keyVaultUrl: ${KEY_VAULT_URI}/secrets/groq-api-key
+        identity: ${WORKLOAD_IDENTITY_RESOURCE_ID}
   template:
     containers:
       - name: albums
@@ -36,6 +39,10 @@ properties:
             secretRef: admin-email
           - name: ADMIN_PASSWORD_HASH
             secretRef: admin-password-hash
+          - name: GROQ_API_KEY
+            secretRef: groq-api-key
+          - name: GROQ_MODEL
+            value: openai/gpt-oss-20b
         resources:
           cpu: 0.5
           memory: 1Gi

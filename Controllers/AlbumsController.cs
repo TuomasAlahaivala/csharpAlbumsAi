@@ -7,7 +7,10 @@ namespace AlbumsWebApp.Controllers;
 
 [ApiController]
 [Route("api/albums")]
-public sealed class AlbumsController(AlbumStore albumStore) : ControllerBase
+public sealed class AlbumsController(
+    AlbumStore albumStore,
+    IAlbumSuggestionService albumSuggestionService,
+    ILogger<AlbumsController> logger) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<AlbumListResponse>(StatusCodes.Status200OK)]
@@ -18,6 +21,37 @@ public sealed class AlbumsController(AlbumStore albumStore) : ControllerBase
     {
         var result = await albumStore.SearchAsync(search, format, cancellationToken);
         return Ok(new AlbumListResponse(result.Albums.Select(ToResponse).ToList(), result.AvailableFormats));
+    }
+
+    [HttpGet("suggestions")]
+    [ProducesResponseType<IReadOnlyList<AlbumSuggestionResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<IReadOnlyList<AlbumSuggestionResponse>>> GetSuggestions(
+        [FromQuery] string? search,
+        [FromQuery] string? format,
+        CancellationToken cancellationToken)
+    {
+        var filtered = await albumStore.SearchAsync(search, format, cancellationToken);
+        if (filtered.Albums.Count == 0)
+            return Ok(Array.Empty<AlbumSuggestionResponse>());
+
+        var owned = await albumStore.SearchAsync(null, null, cancellationToken);
+        try
+        {
+            var suggestions = await albumSuggestionService.GetSuggestionsAsync(
+                filtered.Albums,
+                owned.Albums,
+                cancellationToken);
+            return Ok(suggestions);
+        }
+        catch (GroqRecommendationException exception)
+        {
+            logger.LogWarning(exception, "Could not generate album recommendations.");
+            return Problem(
+                statusCode: exception.StatusCode,
+                title: "Album recommendations are temporarily unavailable.");
+        }
     }
 
     [HttpGet("{id:int}")]
