@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using AlbumsWebApp.Contracts;
+using AlbumsWebApp.Models;
 
 namespace AlbumsWebApp.Tests;
 
@@ -16,6 +18,12 @@ internal sealed class AlbumsWebApplicationFactory : WebApplicationFactory<Progra
 {
     public const string AdminEmail = "admin@example.com";
     public const string AdminPassword = "correct-horse-battery-staple";
+    private readonly IAlbumSuggestionService _albumSuggestionService;
+
+    public AlbumsWebApplicationFactory(IAlbumSuggestionService? albumSuggestionService = null)
+    {
+        _albumSuggestionService = albumSuggestionService ?? new TestAlbumSuggestionService();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -38,6 +46,17 @@ internal sealed class AlbumsWebApplicationFactory : WebApplicationFactory<Progra
                 options.UseInMemoryDatabase(databaseName));
             services.RemoveAll<AdminAuthenticationService>();
             services.AddSingleton(new AdminAuthenticationService(AdminEmail, passwordHash));
+            services.RemoveAll<IAlbumSuggestionService>();
+            services.AddSingleton(_albumSuggestionService);
         });
+    }
+
+    private sealed class TestAlbumSuggestionService : IAlbumSuggestionService
+    {
+        public Task<IReadOnlyList<AlbumSuggestionResponse>> GetSuggestionsAsync(
+            IReadOnlyList<Album> filteredAlbums,
+            IReadOnlyList<Album> ownedAlbums,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AlbumSuggestionResponse>>([]);
     }
 }

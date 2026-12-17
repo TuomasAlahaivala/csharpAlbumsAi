@@ -2,7 +2,8 @@ namespace AlbumsWebApp.Services;
 
 internal static class DotEnv
 {
-    private static readonly string[] SupportedKeys = ["ADMIN_EMAIL", "ADMIN_PASSWORD_HASH"];
+    private static readonly string[] SupportedKeys =
+        ["ADMIN_EMAIL", "ADMIN_PASSWORD_HASH", "GROQ_API_KEY", "GROQ_MODEL"];
 
     public static void Load(string directory)
     {

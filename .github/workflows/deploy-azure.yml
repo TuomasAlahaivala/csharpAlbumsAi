@@ -87,10 +87,15 @@ jobs:
             --name "$AZURE_CONTAINER_APP" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --output none 2>/dev/null; then
+            az containerapp secret set \
+              --name "$AZURE_CONTAINER_APP" \
+              --resource-group "$AZURE_RESOURCE_GROUP" \
+              --secrets "groq-api-key=keyvaultref:${KEY_VAULT_URI}/secrets/groq-api-key,identityref:${WORKLOAD_IDENTITY_RESOURCE_ID}"
             az containerapp update \
               --name "$AZURE_CONTAINER_APP" \
               --resource-group "$AZURE_RESOURCE_GROUP" \
-              --image "$IMAGE"
+              --image "$IMAGE" \
+              --set-env-vars GROQ_API_KEY=secretref:groq-api-key GROQ_MODEL=openai/gpt-oss-20b
           else
             envsubst '${ACR_LOGIN_SERVER} ${IMAGE} ${KEY_VAULT_URI} ${WORKLOAD_IDENTITY_RESOURCE_ID} ${CONTAINER_APPS_SUBNET_PREFIX}' \
               < infra/containerapp.yaml > "$RUNNER_TEMP/containerapp.yaml"

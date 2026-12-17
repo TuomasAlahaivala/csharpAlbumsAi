@@ -39,6 +39,11 @@ builder.Services.AddDbContext<AlbumsDbContext>((services, options) =>
     options.UseNpgsql(connectionString);
 });
 builder.Services.AddScoped<AlbumStore>();
+builder.Services.AddHttpClient<IAlbumSuggestionService, GroqAlbumSuggestionService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.groq.com/openai/v1/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddSingleton(services =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();

@@ -18,6 +18,12 @@ export interface AlbumListResponse {
   availableFormats: string[];
 }
 
+export interface AlbumSuggestion {
+  title: string;
+  artist: string;
+  reason: string;
+}
+
 export interface ValidationProblem {
   title?: string;
   errors?: Record<string, string[]>;
