@@ -77,6 +77,26 @@ The shared agent definitions and prompt are in `.github/agents/` and `.github/pr
 
 ## Database migrations
 
+Database migrations are deployment operations and are not run when application replicas start. Run the migration command once, before starting or rolling out a new application version:
+
+```powershell
+dotnet run -- --migrate-database
+```
+
+The command applies pending migrations and exits. Configure the same `ConnectionStrings__AlbumsDb` value as the application, and do not run it concurrently with another migration job or application rollout. Normal application startup does not modify the database schema.
+
+When deploying the container image, run the migration command in a one-off job or deployment step against the published database. For example:
+
+```powershell
+docker run --rm `
+  --entrypoint dotnet `
+  --env ConnectionStrings__AlbumsDb="<production connection string>" `
+  ghcr.io/<owner>/<repository>:<version> `
+  AlbumsWebApp.dll --migrate-database
+```
+
+Use the same image version as the application. The migration job must complete successfully before the new application revision is released.
+
 ```powershell
 dotnet ef migrations add MigrationName
 dotnet ef database update
