@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using AlbumsWebApp.Contracts;
 using AlbumsWebApp.Models;
 
@@ -19,14 +20,19 @@ internal sealed class AlbumsWebApplicationFactory : WebApplicationFactory<Progra
     public const string AdminEmail = "admin@example.com";
     public const string AdminPassword = "correct-horse-battery-staple";
     private readonly IAlbumSuggestionService _albumSuggestionService;
+    private readonly bool _production;
 
-    public AlbumsWebApplicationFactory(IAlbumSuggestionService? albumSuggestionService = null)
+    public AlbumsWebApplicationFactory(IAlbumSuggestionService? albumSuggestionService = null, bool production = false)
     {
         _albumSuggestionService = albumSuggestionService ?? new TestAlbumSuggestionService();
+        _production = production;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (_production)
+            builder.UseEnvironment(Environments.Production);
+
         var passwordHash = new PasswordHasher<string>().HashPassword(AdminEmail, AdminPassword);
         var databaseName = $"albums-tests-{Guid.NewGuid()}";
         builder.ConfigureAppConfiguration((_, configuration) =>
@@ -39,6 +45,7 @@ internal sealed class AlbumsWebApplicationFactory : WebApplicationFactory<Progra
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddControllers().AddApplicationPart(typeof(ExceptionTestController).Assembly);
             services.RemoveAll<AlbumsDbContext>();
             services.RemoveAll<DbContextOptions<AlbumsDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AlbumsDbContext>>();
