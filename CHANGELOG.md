@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/TuomasAlahaivala/csharpAlbumsAi/compare/csharpAlbumsAi-v0.1.1...csharpAlbumsAi-v0.1.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* exception handler ([a82ee31](https://github.com/TuomasAlahaivala/csharpAlbumsAi/commit/a82ee31afa543da4ceb4021300af9514aa995ec0))
+* exception handler ([4d68e1e](https://github.com/TuomasAlahaivala/csharpAlbumsAi/commit/4d68e1e6b0e9dcdf4a96fd25bc57be0d223f487b))
+
 ## [0.1.1](https://github.com/TuomasAlahaivala/csharpAlbumsAi/compare/csharpAlbumsAi-v0.1.0...csharpAlbumsAi-v0.1.1) (2026-12-18)
 
 
