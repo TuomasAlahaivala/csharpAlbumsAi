@@ -19,6 +19,20 @@ public sealed class AppTests
     }
 
     [Fact]
+    public async Task Production_exceptions_return_problem_details_without_internal_details()
+    {
+        using var factory = new AlbumsWebApplicationFactory(production: true);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/test/exception");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain("Sensitive exception details.", body);
+    }
+
+    [Fact]
     public async Task Admin_can_create_view_update_search_and_delete_albums()
     {
         using var factory = new AlbumsWebApplicationFactory();

@@ -35,6 +35,7 @@ if (initializeAdmin)
 }
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<AlbumsDbContext>((services, options) =>
 {
     var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString("AlbumsDb")
@@ -112,7 +113,7 @@ if (migrateDatabase)
 if (!app.Environment.IsDevelopment())
 {
     app.UseForwardedHeaders();
-    app.UseExceptionHandler("/Error");
+    app.UseExceptionHandler();
     app.UseHsts();
 }
 
