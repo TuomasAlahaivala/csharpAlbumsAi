@@ -7,7 +7,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 using System.Threading.RateLimiting;
 
 var initializeAdmin = args.Contains("--initialize-admin", StringComparer.Ordinal);
-var builderArgs = args.Where(argument => argument != "--initialize-admin").ToArray();
+var migrateDatabase = args.Contains("--migrate-database", StringComparer.Ordinal);
+var builderArgs = args
+    .Where(argument => argument is not "--initialize-admin" and not "--migrate-database")
+    .ToArray();
 var builder = WebApplication.CreateBuilder(builderArgs);
 DotEnv.Load(builder.Environment.ContentRootPath);
 builder.Configuration.AddEnvironmentVariables();
@@ -94,11 +97,16 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-await using (var scope = app.Services.CreateAsyncScope())
+if (migrateDatabase)
 {
+    await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AlbumsDbContext>();
-    if (dbContext.Database.IsRelational())
-        await dbContext.Database.MigrateAsync();
+    if (!dbContext.Database.IsRelational())
+        throw new InvalidOperationException("Database migrations require a relational database provider.");
+
+    await dbContext.Database.MigrateAsync();
+    Console.WriteLine("Database migrations completed.");
+    return;
 }
 
 if (!app.Environment.IsDevelopment())
